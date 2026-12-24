@@ -93,7 +93,7 @@ class AutoPush
         $escapedMessage = escapeshellarg($message);
 
         $this->log(shell_exec("git add *"));
-        $this->log(shell_exec("git commit -m '$escapedMessage'")); 
+        $this->log(shell_exec("git commit -m $escapedMessage")); 
         $this->log(shell_exec("git push origin main"));
         return $this;
     }
@@ -116,7 +116,12 @@ class AutoPush
      */
     private function generateCommitMessage($changes)
     {
-        $apiEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=AIzaSyCGXPvFjKJ3sX4ryy92-NvfFKK5qQ8Rmd4';
+        $apiKey = getenv('GEMINI_API_KEY');
+        if (!$apiKey) {
+            throw new RuntimeException('Set the GEMINI_API_KEY environment variable first.');
+        }
+
+        $apiEndpoint = 'https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent';
 
         $fileChanges = shell_exec("git status --short");
 
@@ -143,6 +148,7 @@ class AutoPush
         $ch = curl_init($apiEndpoint);
         curl_setopt($ch, CURLOPT_HTTPHEADER, [
             'Content-Type: application/json',
+            'x-goog-api-key: ' . $apiKey,
         ]);
         curl_setopt($ch, CURLOPT_POST, true);
         curl_setopt($ch, CURLOPT_POSTFIELDS, json_encode($data));
